@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>博飞空间音频工作台</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" href="/static/assets/favicon.png" />
+<link rel="stylesheet" href="/static/style.css?v=4" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "/static/vendor/three.module.js",
+    "three/addons/": "/static/vendor/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="app">
+  <!-- 左侧导航：不再放品牌标志，避免与顶栏重复 -->
+  <aside id="rail">
+    <div class="rail-mark" title="定位工作台">3D</div>
+    <button class="rail-btn active" data-step="2" title="定位">◎</button>
+    <button class="rail-btn" data-step="1" title="素材">♫</button>
+    <button class="rail-btn" data-step="3" title="预听">♧</button>
+    <button class="rail-btn" data-step="4" title="导出">⇩</button>
+    <div class="spacer"></div>
+    <button class="rail-btn" id="btnHelp" title="快捷键 / 说明">?</button>
+  </aside>
+
+  <main id="main">
+    <!-- 顶栏：唯一的品牌锁住 -->
+    <header class="topbar">
+      <div class="lockup">
+        <img src="/static/assets/brand-mark.png" alt="" />
+        <div>
+          <img class="cn" src="/static/assets/brand-cn.png" alt="博飞文化" />
+          <div class="sub">SPATIAL AUDIO STUDIO</div>
+        </div>
+      </div>
+      <div class="crumb"><span>工程</span><i>/</i><b id="crumbTitle">未命名工程</b><em id="dirtyDot" hidden></em></div>
+      <div class="spacer"></div>
+      <button class="btn" id="btnNew">新建</button>
+      <button class="btn" id="btnOpenVideo">打开视频</button>
+      <button class="btn" id="btnSave">保存</button>
+      <button class="btn" id="btnLoad">载入</button>
+      <button class="btn primary" id="btnExport"><span class="flame">◆</span> 合成导出 MP4</button>
+    </header>
+
+    <nav class="steps">
+      <div class="step done" data-step="1"><i>✓</i>导入素材</div>
+      <div class="step cur" data-step="2"><i>2</i>声源定位</div>
+      <div class="step" data-step="3"><i>3</i>轨迹与预听</div>
+      <div class="step" data-step="4"><i>4</i>导出验收</div>
+    </nav>
+
+    <div class="workspace">
+      <!-- 声源库 -->
+      <section class="library">
+        <div class="pane-head"><h3>声源库</h3><span class="count" id="srcCount">0</span></div>
+        <div class="search"><span>⌕</span><input id="srcSearch" placeholder="搜索声源…" /></div>
+        <div class="src-list" id="srcList"></div>
+        <div class="drop" id="dropZone"><b>＋ 添加音频素材</b>拖放 WAV / MP3 / FLAC 到此处</div>
+        <div class="lib-foot">
+          <button class="btn" id="btnAddAudio">批量导入</button>
+          <button class="btn" id="btnAI">AI 预定位</button>
+        </div>
+      </section>
+
+      <!-- 定位舞台 -->
+      <section class="stage">
+        <div class="viewbar">
+          <div class="seg" id="viewSeg">
+            <button data-view="3d" class="on">声音球体 3D</button>
+            <button data-view="equirect">全景展开图</button>
+          </div>
+          <div class="sep"></div>
+          <label class="chk"><input type="checkbox" id="bgToggle" checked /> 视频底图</label>
+          <label class="slide">亮度 <input type="range" id="bgBrightness" min="0" max="100" value="32" /></label>
+          <div class="sep"></div>
+          <label class="slide">头部方位 <input type="range" id="headYaw" min="-180" max="180" value="0" /><b id="headYawVal">0°</b></label>
+          <label class="slide">俯仰 <input type="range" id="headPitch" min="-80" max="80" value="0" /><b id="headPitchVal">0°</b></label>
+          <button class="btn tiny" id="btnGyro" title="用手机陀螺仪控制头部朝向">陀螺仪</button>
+          <select id="monitorMode" title="预听模式">
+            <option value="source">声源监听</option>
+            <option value="foa">FOA 成品验收</option>
+          </select>
+        </div>
+
+        <div class="canvas-wrap" id="canvasWrap">
+          <div id="threeHost"></div>
+          <div id="equirectHost" hidden>
+            <img id="frameImg" alt="全景帧" />
+            <div id="eqMarkers"></div>
+          </div>
+          <div class="corner-note" id="canvasNote">拖拽空白处环绕观察 · 拖拽标记定位 · 双击球面放置选中声源</div>
+          <div class="zoom"><button id="zoomOut">−</button><button id="zoomIn">＋</button><button id="zoomFit">⤢</button></div>
+        </div>
+
+        <div class="transport">
+          <button class="play" id="btnPlay" title="播放 / 暂停（空格）">▶</button>
+          <div class="time"><b id="timeNow">00:00.0</b> <span>/</span> <span id="timeTotal">00:00.0</span></div>
+          <input type="range" id="seek" min="0" max="1000" value="0" />
+          <button class="btn tiny" id="btnFoa" title="生成 4 声道 FOA 用于双耳验收">生成 FOA</button>
+          <button class="btn tiny" id="btnMuteAll" title="静音/取消静音">🔊</button>
+        </div>
+
+        <div class="timeline">
+          <div class="timeline-head"><span>时间轴 · 拖动声源条改起始时间 · 拖动菱形改关键帧时间 · 双击空白处加帧 · 播放头用下方滑块控制</span><button class="btn tiny" id="btnAddKey">＋ 关键帧 (K)</button></div>
+          <div class="ruler" id="ruler"></div>
+          <div id="timelineScroll">
+            <canvas id="timelineCanvas" height="120"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- 检查器 -->
+      <aside class="inspector">
+        <div class="pane-head"><h3>属性检查器</h3><span class="count" id="inspectorName">未选中</span></div>
+        <div class="tabs" id="inspTabs">
+          <button data-tab="source" class="on">声源</button>
+          <button data-tab="keys">关键帧</button>
+          <button data-tab="verify">验收</button>
+        </div>
+
+        <div class="tab-panel" id="panelSource">
+          <div class="field"><label>名称</label><input id="pName" /></div>
+          <div class="field"><label>音频文件</label><input id="pPath" readonly /></div>
+          <div class="row">
+            <div class="field"><label>类型</label><select id="pKind"><option value="point">点源</option><option value="bed">氛围床</option></select></div>
+            <div class="field"><label>增益 <b id="pGainVal">1.00×</b></label><input type="range" id="pGain" min="0" max="3" step="0.01" value="1" /></div>
+          </div>
+          <div class="row">
+            <div class="field"><label>方位角 <b id="pAzVal">0°</b></label><input type="range" id="pAz" min="-180" max="180" step="1" value="0" /></div>
+            <div class="field"><label>仰角 <b id="pElVal">0°</b></label><input type="range" id="pEl" min="-90" max="90" step="1" value="0" /></div>
+          </div>
+          <div class="row3">
+            <div class="field"><label>起始 (s)</label><input type="number" id="pStart" step="0.01" /></div>
+            <div class="field"><label>结束 (s)</label><input type="number" id="pEnd" step="0.01" /></div>
+            <div class="field"><label>扩散角</label><input type="number" id="pSpread" step="1" /></div>
+          </div>
+          <div class="card-mini">
+            <div class="top"><span>快速定位</span><span id="pQuick">0°, 0°</span></div>
+            <div class="compass" id="compass"><div class="needle" id="needle"></div><span>前</span></div>
+            <div class="quick-grid">
+              <button data-quick="0,0">正前</button><button data-quick="90,0">正左</button>
+              <button data-quick="-90,0">正右</button><button data-quick="180,0">正后</button>
+              <button data-quick="0,90">正上</button><button data-quick="0,-90">正下</button>
+            </div>
+          </div>
+          <div class="row">
+            <button class="btn" id="btnPlaySource">▶ 试听此声源</button>
+            <button class="btn danger" id="btnDelSource">删除声源</button>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="panelKeys" hidden>
+          <div class="card-mini">
+            <div class="top"><span>轨迹曲线</span><span id="keyCount">0 帧</span></div>
+            <canvas id="keySpark" width="560" height="90"></canvas>
+          </div>
+          <div class="key-list" id="keyList"></div>
+          <button class="btn wide" id="btnAddKey2">＋ 在当前播放头添加关键帧</button>
+        </div>
+
+        <div class="tab-panel" id="panelVerify" hidden>
+          <div class="checklist" id="checklist"></div>
+          <div class="monitor">
+            <div class="head-dial-wrap"><div class="head-dial" id="headDial"></div></div>
+            <div class="ear-row"><span>左耳 L</span><span>右耳 R</span></div>
+            <div class="monitor-btns">
+              <button class="btn" id="btnListenSource">耳机试听 · 声源</button>
+              <button class="btn" id="btnListenFoa">耳机试听 · FOA</button>
+            </div>
+            <p class="hint">转动"头部方位"滑块或按 Shift 拖动画布，声源方向应保持不动——这就是头部追踪双耳渲染的验证。</p>
+          </div>
+          <div class="format-note">
+            <b>交付说明</b>
+            导出的是 48kHz / 一阶 Ambisonics（AmbiX ACN/SN3D）+ sa3d 元数据。
+            头部追踪由 VR 播放器完成；Quest 需 2.0.0 Preview 频道。
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="statusbar">
+      <span><i class="dot ok"></i><span id="stFfmpeg">ffmpeg 检测中…</span></span>
+      <span><i class="dot ok"></i><span id="stModel">模型检测中…</span></span>
+      <span><i class="dot ok"></i>sa3d 就绪</span>
+      <span class="spacer"></span>
+      <span id="stLog">就绪</span>
+      <span class="mono">48kHz · FOA 4ch · AmbiX ACN/SN3D</span>
+    </footer>
+  </main>
+</div>
+
+<!-- 导出进度 -->
+<div class="modal" id="progressModal" hidden>
+  <div class="modal-card">
+    <h3 id="progressTitle">合成中…</h3>
+    <div class="progress"><div id="progressFill"></div></div>
+    <p id="progressDetail">准备中</p>
+    <button class="btn" id="btnCancelRender">取消</button>
+  </div>
+</div>
+
+<!-- 结果 -->
+<dialog id="resultDialog">
+  <div class="dialog-inner">
+    <h3 id="resultTitle">合成完成</h3>
+    <div id="resultBody"></div>
+    <div class="dialog-actions"><button class="btn" id="btnCopyPath">复制路径</button><button class="btn primary" id="btnOkResult">知道了</button></div>
+  </div>
+</dialog>
+
+<!-- 确认 -->
+<dialog id="confirmDialog">
+  <div class="dialog-inner">
+    <h3>请确认</h3>
+    <p id="confirmText"></p>
+    <div class="dialog-actions"><button class="btn" id="btnConfirmNo">取消</button><button class="btn primary" id="btnConfirmYes">确定</button></div>
+  </div>
+</dialog>
+
+<div id="toastWrap"></div>
+<input type="file" id="videoInput" accept=".mp4,.mov,.mkv" hidden />
+<input type="file" id="audioInput" accept=".wav,.mp3,.flac,.ogg,.m4a,.aac" multiple hidden />
+<input type="file" id="projectInput" accept=".json" hidden />
+
+<script type="module" src="/static/app.js?v=4"></script>
+</body>
+</html>

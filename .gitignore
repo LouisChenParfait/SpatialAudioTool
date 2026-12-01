@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# 构建与交付产物（Release 资产单独上传，不进源码仓库）
+build/
+build_*/
+dist/
+dist_*/
+release_build/
+
+# 运行时用户素材、工程与缓存（含私人音视频，禁止提交）
+webui/workspace/
+_test/
+
+# 日志与临时文件
+*.log
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+
+# 第三方商业字体 / 旧图标 / 打包试验文件
+assets/simhei.ttf
+assets/appicon_prev.ico
+L.spec
+SpatialAudioTool_DEBUG.spec
+SpatialAudioTool_Web.spec

@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>博飞空间音频工作台 · UI 改版方案</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root{
+    color-scheme: dark;
+    --brand:#D94B00;          /* 标志主橙 */
+    --brand-deep:#8E3416;     /* 标志深红 */
+    --brand-ember:#F36C00;    /* 火焰亮橙 */
+    --brand-brown:#805F51;    /* 标志棕 */
+    --ink:#0E0F13;
+    --surface:#161820;
+    --surface-2:#1D2029;
+    --surface-3:#242833;
+    --line:#333846;
+    --line-soft:#282C37;
+    --text:#ECEFF5;
+    --text-2:#A6ADBD;
+    --text-3:#727B8D;
+    --point:#4FC3D9;
+    --bed:#F2A65A;
+    --ok:#5BD6A0;
+    --warn:#F2C14E;
+    --err:#F07167;
+    --radius:10px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:#0A0B0E;color:var(--text);
+    font-family:"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    font-size:13px;line-height:1.5}
+  .sheet{max-width:1460px;margin:0 auto;padding:30px 26px 60px}
+  .sheet-head{display:flex;align-items:flex-end;gap:18px;margin-bottom:18px;flex-wrap:wrap}
+  .sheet-head h1{margin:0;font-size:22px;font-weight:650;letter-spacing:.3px}
+  .sheet-head p{margin:0;color:var(--text-2);font-size:12.5px}
+  .tag{font-size:11px;color:var(--brand-ember);border:1px solid rgba(243,108,0,.45);
+    background:rgba(217,75,0,.09);padding:3px 9px;border-radius:999px}
+
+  /* ---------- App shell ---------- */
+  .app{display:grid;grid-template-columns:62px 1fr;height:884px;
+    background:var(--ink);border:1px solid var(--line);border-radius:14px;
+    box-shadow:0 24px 70px rgba(0,0,0,.55);overflow:hidden}
+  .rail{background:#111319;border-right:1px solid var(--line-soft);
+    display:flex;flex-direction:column;align-items:center;padding:14px 0 12px;gap:6px}
+  .rail .mark{height:34px;width:34px;opacity:.95;margin-bottom:10px;
+    filter:drop-shadow(0 0 8px rgba(243,108,0,.35))}
+  .rail-btn{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;
+    color:var(--text-3);position:relative;cursor:default}
+  .rail-btn svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.6}
+  .rail-btn.on{color:#FFD9C2;background:rgba(217,75,0,.14)}
+  .rail-btn.on::before{content:"";position:absolute;left:-10px;top:9px;bottom:9px;width:3px;
+    background:var(--brand);border-radius:0 3px 3px 0;box-shadow:0 0 10px var(--brand)}
+  .rail .spacer{flex:1}
+  .rail .avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(140deg,var(--brand),var(--brand-deep));
+    display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff}
+
+  .app-main{display:grid;grid-template-rows:56px 36px 1fr 26px;min-width:0}
+  /* topbar */
+  .topbar{display:flex;align-items:center;gap:16px;padding:0 16px 0 18px;
+    background:linear-gradient(180deg,#1A1D25,#15171E);border-bottom:1px solid var(--line)}
+  .lockup{display:flex;align-items:center;gap:9px;min-width:232px}
+  .lockup img.mark{height:30px;width:auto}
+  .lockup .cn{height:20px;width:auto;opacity:.95}
+  .crumb{display:flex;align-items:center;gap:8px;color:var(--text-3);font-size:12px;min-width:0}
+  .crumb b{color:var(--text);font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .crumb .dot{width:6px;height:6px;border-radius:50%;background:var(--warn)}
+  .topbar .spacer{flex:1}
+  .btn{border:1px solid var(--line);background:var(--surface-3);color:var(--text-2);
+    border-radius:7px;padding:6px 11px;font-size:12px;white-space:nowrap}
+  .btn.primary{border-color:transparent;color:#fff;font-weight:600;
+    background:linear-gradient(135deg,var(--brand-ember),var(--brand) 55%,var(--brand-deep));
+    box-shadow:0 4px 16px rgba(217,75,0,.28);display:flex;align-items:center;gap:7px}
+  .btn.primary svg{width:14px;height:14px;fill:currentColor}
+  .icon-btn{width:29px;height:29px;border:1px solid var(--line);background:var(--surface-2);
+    color:var(--text-2);border-radius:7px;display:grid;place-items:center;font-size:14px}
+
+  /* steps */
+  .steps{display:flex;align-items:stretch;gap:0;background:#13151B;border-bottom:1px solid var(--line-soft);
+    padding:0 14px}
+  .step{display:flex;align-items:center;gap:7px;padding:0 16px;color:var(--text-3);font-size:11.5px;
+    border-bottom:2px solid transparent;position:relative}
+  .step i{width:17px;height:17px;border:1px solid #4A5162;border-radius:50%;display:grid;place-items:center;
+    font-style:normal;font-size:10px}
+  .step.done{color:var(--text-2)}
+  .step.done i{border-color:var(--ok);color:var(--ok)}
+  .step.cur{color:#FFD2B6;border-bottom-color:var(--brand)}
+  .step.cur i{border-color:var(--brand);background:var(--brand);color:#fff;box-shadow:0 0 12px rgba(217,75,0,.6)}
+
+  /* workspace */
+  .workspace{display:grid;grid-template-columns:264px minmax(0,1fr) 314px;min-height:0}
+  .library,.inspector{background:var(--surface);min-height:0;display:flex;flex-direction:column}
+  .library{border-right:1px solid var(--line-soft)}
+  .inspector{border-left:1px solid var(--line-soft)}
+  .pane-head{display:flex;align-items:center;justify-content:space-between;padding:12px 13px 9px}
+  .pane-head h3{margin:0;font-size:12px;font-weight:600;letter-spacing:.4px;color:var(--text-2)}
+  .pane-head .count{font-size:10px;color:var(--text-3);background:var(--surface-3);padding:1px 7px;border-radius:9px}
+  .search{margin:0 12px 10px;display:flex;align-items:center;gap:7px;background:#111319;
+    border:1px solid var(--line);border-radius:7px;padding:6px 9px;color:var(--text-3);font-size:11.5px}
+  .search svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.7}
+  .src-list{padding:0 9px;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+  .src{background:var(--surface-2);border:1px solid var(--line-soft);border-radius:9px;padding:9px 10px;
+    display:grid;grid-template-columns:9px 1fr auto;gap:9px;align-items:start}
+  .src.sel{border-color:var(--brand);background:linear-gradient(100deg,rgba(217,75,0,.14),var(--surface-2) 62%);
+    box-shadow:inset 3px 0 0 var(--brand)}
+  .src .swatch{width:8px;height:8px;border-radius:50%;margin-top:5px}
+  .src .nm{font-size:12px;font-weight:560;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .src .meta{font-size:10.5px;color:var(--text-3);margin-top:2px}
+  .src .badge{font-size:9.5px;color:var(--brand-ember);border:1px solid rgba(243,108,0,.35);
+    border-radius:4px;padding:0 4px;margin-left:5px}
+  .src .acts{display:flex;gap:3px}
+  .mini{width:19px;height:19px;border-radius:5px;border:1px solid var(--line);background:#181B23;
+    color:var(--text-3);font-size:9px;display:grid;place-items:center}
+  .mini.on{color:var(--brand-ember);border-color:rgba(243,108,0,.5)}
+  .drop{margin:10px 12px;border:1px dashed #3C414F;border-radius:9px;padding:14px 8px;text-align:center;
+    color:var(--text-3);font-size:11px}
+  .drop b{display:block;color:var(--text-2);font-weight:550;margin-bottom:3px}
+  .lib-foot{margin-top:auto;border-top:1px solid var(--line-soft);padding:10px 12px;display:flex;gap:7px}
+  .lib-foot .btn{flex:1;text-align:center}
+
+  /* stage */
+  .stage{display:grid;grid-template-rows:auto 1fr auto auto;min-width:0;background:#101218}
+  .viewbar{display:flex;align-items:center;gap:12px;padding:9px 14px;border-bottom:1px solid var(--line-soft);
+    background:#14161D;flex-wrap:wrap}
+  .seg{display:flex;background:#0F1116;border:1px solid var(--line);border-radius:7px;padding:2px}
+  .seg span{font-size:11px;color:var(--text-3);padding:4px 10px;border-radius:5px}
+  .seg span.on{background:var(--surface-3);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.4)}
+  .seg.warm span.on{background:linear-gradient(135deg,var(--brand),var(--brand-deep));color:#fff}
+  .viewbar label{font-size:11px;color:var(--text-3);display:flex;align-items:center;gap:6px}
+  .viewbar input[type=range]{width:104px;accent-color:var(--brand)}
+  .viewbar .sep{width:1px;height:18px;background:var(--line)}
+  .canvas-wrap{position:relative;min-height:0;display:grid;place-items:center;overflow:hidden}
+  .canvas-wrap svg.scene{width:100%;height:100%;display:block}
+  .canvas-wrap .corner-note{position:absolute;left:14px;top:12px;font-size:10.5px;color:#9AA3B5;
+    background:rgba(10,12,18,.62);border:1px solid rgba(255,255,255,.07);padding:4px 8px;border-radius:5px}
+  .canvas-wrap .zoom{position:absolute;right:12px;bottom:10px;display:flex;gap:4px}
+  .canvas-wrap .zoom div{width:24px;height:24px;border:1px solid var(--line);border-radius:5px;
+    background:rgba(15,17,23,.8);display:grid;place-items:center;color:var(--text-2);font-size:13px}
+  .transport{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#14161D;
+    border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft)}
+  .play{width:28px;height:28px;border-radius:50%;background:var(--brand);color:#fff;display:grid;
+    place-items:center;font-size:11px;box-shadow:0 0 14px rgba(217,75,0,.4)}
+  .time{font-variant-numeric:tabular-nums;font-size:11px;color:var(--text-2)}
+  .track{flex:1;height:4px;background:#2B303C;border-radius:3px;position:relative}
+  .track .fill{position:absolute;inset:0 62% 0 0;background:linear-gradient(90deg,var(--brand-deep),var(--brand-ember));border-radius:3px}
+  .track .knob{position:absolute;left:38%;top:-4px;width:11px;height:11px;border-radius:50%;
+    background:#fff;box-shadow:0 0 0 3px rgba(217,75,0,.35)}
+  .head-dial{display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--text-3)}
+  .dial{width:24px;height:24px;border:1px solid var(--brand);border-radius:50%;display:grid;place-items:center;
+    font-size:9px;color:var(--brand-ember)}
+  .timeline{height:132px;background:#121419;padding:6px 14px 8px;overflow:hidden}
+  .ruler{display:flex;justify-content:space-between;font-size:9.5px;color:var(--text-3);
+    border-bottom:1px solid var(--line-soft);padding-bottom:3px;margin-left:56px}
+  .lane{display:grid;grid-template-columns:52px 1fr;align-items:center;gap:6px;height:29px}
+  .lane .nm{font-size:10px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lane .bar{height:19px;background:#191C24;border:1px solid var(--line-soft);border-radius:4px;position:relative;overflow:hidden}
+  .lane.sel .bar{border-color:rgba(217,75,0,.6)}
+  .wave{position:absolute;inset:0;display:flex;align-items:center;gap:2px;padding:0 3px;opacity:.7}
+  .wave i{display:block;width:2px;background:var(--point);border-radius:1px}
+  .lane.bed .wave i{background:var(--bed)}
+  .key{position:absolute;width:7px;height:7px;background:var(--warn);transform:rotate(45deg) translate(-1px,-1px);
+    top:5px;border-radius:1px}
+  .playhead{position:absolute;left:38%;top:0;bottom:0;width:2px;background:var(--brand-ember);
+    box-shadow:0 0 8px var(--brand)}
+  .playhead::before{content:"";position:absolute;top:-3px;left:-4px;border-left:5px solid transparent;
+    border-right:5px solid transparent;border-top:6px solid var(--brand-ember)}
+
+  /* inspector */
+  .tabs{display:flex;margin:0 12px 8px;background:#111319;border:1px solid var(--line);border-radius:7px;padding:2px}
+  .tabs span{flex:1;text-align:center;font-size:11px;padding:5px 0;color:var(--text-3);border-radius:5px}
+  .tabs span.on{background:var(--surface-3);color:var(--text)}
+  .insp-body{padding:0 13px 14px;overflow:hidden}
+  .field{margin-bottom:9px}
+  .field label{display:block;font-size:10.5px;color:var(--text-3);margin-bottom:3px}
+  .input{height:28px;border:1px solid var(--line);background:#111319;border-radius:6px;
+    display:flex;align-items:center;padding:0 9px;font-size:11.5px;color:var(--text)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .row3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .slider{height:4px;background:#2B303C;border-radius:3px;position:relative;margin-top:10px}
+  .slider i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--brand-deep),var(--brand-ember));border-radius:3px}
+  .slider b{position:absolute;top:-4px;width:12px;height:12px;border-radius:50%;background:#fff;
+    box-shadow:0 0 0 3px rgba(217,75,0,.3)}
+  .val{float:right;color:var(--brand-ember);font-variant-numeric:tabular-nums}
+  .card-mini{background:var(--surface-2);border:1px solid var(--line-soft);border-radius:8px;padding:9px 10px;margin-bottom:8px}
+  .card-mini .top{display:flex;justify-content:space-between;font-size:10.5px;color:var(--text-2)}
+  .card-mini .big{font-size:11px;color:var(--text);margin-top:4px;font-variant-numeric:tabular-nums}
+  .spark{height:40px;margin-top:7px;border-bottom:1px solid var(--line-soft);position:relative}
+  .spark svg{width:100%;height:100%}
+  .check{display:flex;gap:7px;align-items:center;font-size:11px;color:var(--text-2);padding:4px 0}
+  .check .ic{width:15px;height:15px;border-radius:50%;display:grid;place-items:center;font-size:9px;
+    background:rgba(91,214,160,.16);color:var(--ok)}
+  .check .ic.w{background:rgba(242,193,78,.15);color:var(--warn)}
+  .monitor{border:1px solid var(--line);border-radius:8px;padding:10px;background:#111319;text-align:center}
+  .monitor .head{width:52px;height:52px;border:2px solid var(--brand);border-radius:50%;margin:0 auto 7px;
+    display:grid;place-items:center;color:var(--brand-ember);font-size:10px;position:relative}
+  .monitor .head::after{content:"";position:absolute;width:2px;height:18px;background:var(--brand-ember);top:5px;left:calc(50% - 1px);transform:rotate(35deg);transform-origin:bottom}
+  .ear{display:flex;justify-content:space-between;font-size:10px;color:var(--text-3);margin-top:6px}
+
+  /* statusbar */
+  .statusbar{display:flex;align-items:center;gap:14px;padding:0 12px;background:#0F1116;
+    border-top:1px solid var(--line);font-size:10.5px;color:var(--text-3)}
+  .statusbar .sdot{width:6px;height:6px;border-radius:50%;background:var(--ok);display:inline-block;margin-right:4px}
+  .statusbar .spacer{flex:1}
+  .statusbar .mono{font-variant-numeric:tabular-nums;color:var(--text-2)}
+
+  /* brand usage section */
+  .brand-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:24px}
+  .brand-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;min-height:150px}
+  .brand-card h4{margin:0 0 4px;font-size:12.5px}
+  .brand-card p{margin:0 0 12px;font-size:11px;color:var(--text-3)}
+  .demo{height:66px;border-radius:8px;background:#0F1116;border:1px solid var(--line-soft);
+    display:flex;align-items:center;justify-content:center;gap:12px;padding:8px;overflow:hidden}
+  .demo.dark{background:linear-gradient(120deg,#15171E,#22242D)}
+  .demo.warm{background:linear-gradient(120deg,var(--brand-deep),var(--brand))}
+  .demo .m{height:44px;width:auto}
+  .demo .c{height:28px;width:auto}
+  .demo .e{height:10px;width:auto}
+  .demo .chip{font-size:10px;color:#fff;border:1px solid rgba(255,255,255,.3);padding:3px 8px;border-radius:6px}
+  .notes{margin-top:22px;display:grid;grid-template-columns:1fr 1fr;gap:10px 26px}
+  .note{display:flex;gap:9px;font-size:11.5px;color:var(--text-2)}
+  .note span{color:var(--brand-ember);font-weight:700}
+  .foot{margin-top:22px;color:var(--text-3);font-size:11px;border-top:1px solid var(--line);padding-top:12px}
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="sheet-head">
+    <h1>博飞空间音频工作台 · UI 改版方案</h1>
+    <span class="tag">视觉稿 / 非最终实现</span>
+    <p>以下为 DearPyGui 可落地的改版方向：品牌化外壳 + 三步工作流 + 可预听的定位舞台。</p>
+  </div>
+
+  <div class="app">
+    <!-- 左侧导航 -->
+    <aside class="rail">
+      <div class="rail-btn" title="工作台" style="color:var(--text-2);font-size:11px;font-weight:700">3D</div>
+      <div class="rail-btn" title="项目"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg></div>
+      <div class="rail-btn on" title="定位"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></div>
+      <div class="rail-btn" title="声源"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4z"/><path d="M17 9a4 4 0 0 1 0 6"/></svg></div>
+      <div class="rail-btn" title="导出"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg></div>
+      <div class="spacer"></div>
+      <div class="rail-btn" title="帮助"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2c-.9.7-1.5 1.2-1.5 2.5M12 17h.01"/></svg></div>
+      <div class="avatar">博</div>
+    </aside>
+
+    <div class="app-main">
+      <!-- 顶栏 -->
+      <header class="topbar">
+        <div class="lockup">
+          <img class="mark" src="assets/brand-mark.png" alt="" />
+          <div>
+            <img class="cn" src="assets/brand-cn.png" alt="博飞文化" />
+            <div style="font-size:9.5px;color:var(--text-3);letter-spacing:1.2px;margin-top:1px">SPATIAL AUDIO STUDIO</div>
+          </div>
+        </div>
+        <div class="crumb">工程 <span style="color:#4A5162">/</span> <b>VR360_TB_SAMPLE</b> <span class="dot" title="有未保存改动"></span></div>
+        <div class="spacer"></div>
+        <button class="btn">新建</button>
+        <button class="btn">打开</button>
+        <button class="btn">保存</button>
+        <div class="icon-btn" title="更多">⋮</div>
+        <button class="btn primary">
+          <svg viewBox="0 0 24 24"><path d="M12 2c1 4-3 5-3 9 0 2 1 3 3 3s3-1 3-3c0-2-1-3-2-5 4 3 6 6 6 10a7 7 0 0 1-14 0c0-3 2-6 4-8 0 3 1 4 3 4z"/></svg>
+          合成导出 MP4
+        </button>
+      </header>
+
+      <!-- 步骤条 -->
+      <nav class="steps">
+        <div class="step done"><i>✓</i>导入素材</div>
+        <div class="step cur"><i>2</i>声源定位</div>
+        <div class="step"><i>3</i>轨迹与预听</div>
+        <div class="step"><i>4</i>导出验收</div>
+      </nav>
+
+      <!-- 工作区 -->
+      <div class="workspace">
+        <!-- 声源库 -->
+        <section class="library">
+          <div class="pane-head"><h3>声源库</h3><span class="count">3</span></div>
+          <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>搜索声源…</div>
+          <div class="src-list">
+            <div class="src sel">
+              <span class="swatch" style="background:var(--point)"></span>
+              <div><div class="nm">birds_chirp_01</div><div class="meta">点源 · 2.4s · 48kHz mono</div></div>
+              <div class="acts"><span class="mini">M</span><span class="mini on">S</span></div>
+            </div>
+            <div class="src">
+              <span class="swatch" style="background:var(--bed)"></span>
+              <div><div class="nm">forest_ambience</div><div class="meta">氛围床 · 18s · spread 70°</div></div>
+              <div class="acts"><span class="mini on">M</span><span class="mini">S</span></div>
+            </div>
+            <div class="src">
+              <span class="swatch" style="background:var(--point)"></span>
+              <div><div class="nm">dog_bark<span class="badge">AI</span></div><div class="meta">点源 · 0.8s · 置信度 0.83</div></div>
+              <div class="acts"><span class="mini">M</span><span class="mini">S</span></div>
+            </div>
+          </div>
+          <div class="drop"><b>＋ 添加音频素材</b>拖放 WAV / MP3 到此处</div>
+          <div class="lib-foot"><button class="btn">批量导入</button><button class="btn">AI 预定位</button></div>
+        </section>
+
+        <!-- 舞台 -->
+        <section class="stage">
+          <div class="viewbar">
+            <div class="seg"><span>全景展开图</span><span class="on">声音球体 3D</span></div>
+            <div class="seg warm"><span class="on">前半球</span><span>后半球</span></div>
+            <div class="sep"></div>
+            <label><input type="checkbox" checked /> 视频底图</label>
+            <label>亮度 <input type="range" min="0" max="100" value="32" /></label>
+            <div class="sep"></div>
+            <label>网格 <input type="checkbox" checked /></label>
+          </div>
+          <div class="canvas-wrap">
+            <svg class="scene" viewBox="0 0 780 470" preserveAspectRatio="xMidYMid meet" aria-label="声音球体定位视图">
+              <defs>
+                <radialGradient id="g" cx="50%" cy="45%">
+                  <stop offset="0%" stop-color="#1B2230"/><stop offset="100%" stop-color="#0B0D12"/>
+                </radialGradient>
+                <linearGradient id="ember" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#F36C00"/><stop offset="100%" stop-color="#8E3416"/>
+                </linearGradient>
+              </defs>
+              <rect width="780" height="470" fill="url(#g)"/>
+              <g opacity=".5" stroke="#2A3040" stroke-width="1">
+                <path d="M0 60H780M0 120H780M0 180H780M0 240H780M0 300H780M0 360H780M0 420H780"/>
+                <path d="M60 0V470M150 0V470M240 0V470M330 0V470M420 0V470M510 0V470M600 0V470M690 0V470"/>
+              </g>
+              <circle cx="390" cy="235" r="166" fill="#141A24" stroke="url(#ember)" stroke-width="2"/>
+              <ellipse cx="390" cy="235" rx="166" ry="56" fill="none" stroke="#6E7C94" stroke-width="1" opacity=".7"/>
+              <ellipse cx="390" cy="235" rx="166" ry="112" fill="none" stroke="#6E7C94" stroke-width="1" opacity=".35"/>
+              <path d="M390 69v332M224 235h332" stroke="#6E7C94" stroke-width="1" opacity=".45"/>
+              <circle cx="390" cy="235" r="5" fill="#5BD6A0"/>
+              <text x="402" y="240" fill="#7FE0B3" font-size="11">听者</text>
+              <g font-size="10.5" fill="#A6B0C2">
+                <text x="556" y="239">前 0°</text><text x="214" y="239">后 180°</text>
+                <text x="382" y="66">上 +90°</text><text x="380" y="414">下 −90°</text>
+              </g>
+              <!-- 声源 -->
+              <g>
+                <circle cx="474" cy="196" r="11" fill="rgba(217,75,0,.22)" stroke="#F36C00" stroke-width="2"/>
+                <circle cx="474" cy="196" r="3.5" fill="#F36C00"/>
+                <rect x="488" y="185" width="96" height="19" rx="4" fill="#0B0D12" opacity=".85"/>
+                <text x="494" y="198" fill="#FFD9C2" font-size="11">birds_chirp</text>
+              </g>
+              <g>
+                <circle cx="312" cy="266" r="34" fill="rgba(242,166,90,.08)" stroke="#F2A65A" stroke-width="1" stroke-dasharray="4 4"/>
+                <circle cx="312" cy="266" r="8" fill="none" stroke="#F2A65A" stroke-width="2"/>
+                <circle cx="312" cy="266" r="3" fill="#F2A65A"/>
+                <rect x="326" y="255" width="86" height="19" rx="4" fill="#0B0D12" opacity=".85"/>
+                <text x="332" y="268" fill="#F2C79A" font-size="11">forest_amb</text>
+              </g>
+              <g opacity=".45">
+                <circle cx="338" cy="182" r="3" fill="#A6B0C2"/>
+              </g>
+              <image href="assets/brand-mark.png" x="676" y="356" width="46" height="65" opacity=".10"/>
+              <text x="14" y="452" fill="#7E8799" font-size="10.5">当前可见 2 个声源 · 另一侧 1 个（切换到后半球可编辑）</text>
+            </svg>
+            <div class="corner-note">声音球体 · 前半球 · 鼠标拖拽标记定位</div>
+            <div class="zoom"><div>−</div><div>＋</div><div>⤢</div></div>
+          </div>
+          <div class="transport">
+            <div class="play">▶</div>
+            <div class="time">00:12.3 <span style="color:#5B6373">/</span> 02:41.0</div>
+            <div class="track"><div class="fill"></div><div class="knob"></div></div>
+            <div class="head-dial"><div class="dial">◉</div> 头部朝向 <b style="color:var(--brand-ember)">+35°</b></div>
+            <button class="btn">戴耳机预听</button>
+          </div>
+          <div class="timeline">
+            <div class="ruler"><span>0s</span><span>30s</span><span>60s</span><span>90s</span><span>120s</span><span>150s</span></div>
+            <div class="lane sel"><div class="nm">birds_chirp</div><div class="bar">
+              <div class="wave" style="left:12%;right:70%">
+                <i style="height:5px"></i><i style="height:11px"></i><i style="height:15px"></i><i style="height:8px"></i><i style="height:13px"></i><i style="height:17px"></i><i style="height:9px"></i><i style="height:6px"></i><i style="height:12px"></i><i style="height:16px"></i><i style="height:7px"></i><i style="height:10px"></i>
+              </div>
+              <div class="key" style="left:14%"></div><div class="key" style="left:24%"></div>
+              <div class="playhead"></div>
+            </div></div>
+            <div class="lane bed"><div class="nm">forest_amb</div><div class="bar">
+              <div class="wave" style="left:0;right:12%">
+                <i style="height:4px"></i><i style="height:7px"></i><i style="height:5px"></i><i style="height:8px"></i><i style="height:6px"></i><i style="height:9px"></i><i style="height:5px"></i><i style="height:7px"></i><i style="height:4px"></i><i style="height:8px"></i><i style="height:6px"></i><i style="height:5px"></i><i style="height:9px"></i><i style="height:6px"></i><i style="height:4px"></i>
+              </div><div class="playhead"></div>
+            </div></div>
+            <div class="lane"><div class="nm">dog_bark</div><div class="bar">
+              <div class="wave" style="left:52%;right:40%">
+                <i style="height:6px"></i><i style="height:14px"></i><i style="height:17px"></i><i style="height:10px"></i><i style="height:5px"></i>
+              </div><div class="key" style="left:54%"></div><div class="playhead"></div>
+            </div></div>
+          </div>
+        </section>
+
+        <!-- 检查器 -->
+        <aside class="inspector">
+          <div class="pane-head"><h3>属性检查器</h3><span class="count">birds_chirp_01</span></div>
+          <div class="tabs"><span class="on">声源</span><span>关键帧</span><span>验收</span></div>
+          <div class="insp-body">
+            <div class="field"><label>名称</label><div class="input">birds_chirp_01</div></div>
+            <div class="field"><label>音频文件</label><div class="input" style="color:var(--text-3)">…/audio/birds_chirp_01.wav</div></div>
+            <div class="row">
+              <div class="field"><label>类型</label><div class="input">点源 ▾</div></div>
+              <div class="field"><label>增益 <span class="val">1.20×</span></label><div class="slider"><i style="width:40%"></i><b style="left:40%"></b></div></div>
+            </div>
+            <div class="row">
+              <div class="field"><label>方位角 <span class="val">+38°</span></label><div class="slider"><i style="width:61%"></i><b style="left:61%"></b></div></div>
+              <div class="field"><label>仰角 <span class="val">+16°</span></label><div class="slider"><i style="width:59%"></i><b style="left:59%"></b></div></div>
+            </div>
+            <div class="row3">
+              <div class="field"><label>起始 (s)</label><div class="input">12.0</div></div>
+              <div class="field"><label>结束 (s)</label><div class="input">14.4</div></div>
+              <div class="field"><label>淡入淡出</label><div class="input">50ms</div></div>
+            </div>
+            <div class="card-mini">
+              <div class="top"><span>运动轨迹</span><span style="color:var(--warn)">2 个关键帧</span></div>
+              <div class="big">t=12.0s → 14.2s · 方位 +38° → +72°</div>
+              <div class="spark"><svg viewBox="0 0 260 40" preserveAspectRatio="none">
+                <path d="M0 30 C60 28 90 8 150 12 S220 6 260 4" fill="none" stroke="#F2C14E" stroke-width="1.5"/>
+                <circle cx="0" cy="30" r="2.5" fill="#F2C14E"/><circle cx="260" cy="4" r="2.5" fill="#F2C14E"/>
+              </svg></div>
+            </div>
+            <div class="check"><span class="ic">✓</span>素材文件有效 · mono · 48kHz</div>
+            <div class="check"><span class="ic">✓</span>已落在视频时长范围内</div>
+            <div class="check"><span class="ic w">!</span>增益较高，导出时可能触发限幅</div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- 状态栏 -->
+      <footer class="statusbar">
+        <span><span class="sdot"></span>ffmpeg 7.0.2</span>
+        <span><span class="sdot"></span>AI 模型就绪</span>
+        <span><span class="sdot"></span>空间元数据 sa3d 就绪</span>
+        <span class="spacer"></span>
+        <span>最近：已载入全景帧 4096×2048</span>
+        <span class="mono">48kHz · FOA 4ch · AmbiX ACN/SN3D</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- 品牌使用示意 -->
+  <div class="brand-grid">
+    <article class="brand-card">
+      <h4>① 火焰 V 标志 · vLOGO</h4>
+      <p>只保留顶栏一处品牌锁住；图标用方形画布等比内缩，不拉伸变形。</p>
+      <div class="demo dark"><img src="appicon_256.png" style="height:46px" alt="" /><span class="chip">不变形图标</span></div>
+    </article>
+    <article class="brand-card">
+      <h4>② 博飞文化书法字 · vWORDs</h4>
+      <p>顶栏品牌字标 / 关于窗口 / 工程模板签名。主橙 #D94B00。</p>
+      <div class="demo warm"><img class="c" src="assets/brand-cn.png" alt="" /></div>
+    </article>
+    <article class="brand-card">
+      <h4>③ 英文公司名 · vEnglish</h4>
+      <p>不进主界面；用于关于页、安装器、导出说明页脚的细长品牌带。</p>
+      <div class="demo"><img class="e" src="assets/brand-en.png" alt="" /></div>
+    </article>
+  </div>
+
+  <div class="notes">
+    <div class="note"><span>01</span><div>功能色与品牌色分离：品牌橙只用于"当前/激活/主操作"，青蓝=点源、琥珀=氛围床、红色=错误，避免满屏橙导致语义失效。</div></div>
+    <div class="note"><span>02</span><div>把"打开视频 → 添加素材 → 定位 → 导出"做成可见步骤条，首启有引导；删除/新建/覆盖导出统一二次确认。</div></div>
+    <div class="note"><span>03</span><div>时间轴显示波形与关键帧曲线，播放头带动底图逐帧更新（现版本始终停在首帧，是最大体验缺口）。</div></div>
+    <div class="note"><span>04</span><div>加入"头部朝向"旋钮 + 双耳预听，把 binaural_check 的解码能力前移到界面内，用户不必先导出整段视频才能验收方向。</div></div>
+    <div class="note"><span>05</span><div>明确交付语义：导出的是 FOA + sa3d 元数据；头部追踪由 VR 播放器完成。验收页用清单式呈现，减少客服问题。</div></div>
+    <div class="note"><span>06</span><div>全键盘操作（空格、方向键、K 加帧、Ctrl+Z/Y、1/2 切视图）+ 悬停提示，弥补 DPG 原生控件信息量低的问题。</div></div>
+  </div>
+  <div class="foot">设计说明：这是"方案可视化"静态稿，用于确认信息架构与品牌语言；确认后再按 DearPyGui 主题 API / 绘制 API 落地实现。</div>
+</div>
+</body>
+</html>
